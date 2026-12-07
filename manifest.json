@@ -1,0 +1,19 @@
+{
+  "name": "Kanish Suf Cosmetics Invoice",
+  "short_name": "KS Invoice",
+  "description": "Offline wholesale invoice generator for Kanish Suf Cosmetics",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5c2b46",
+  "theme_color": "#5c2b46",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
