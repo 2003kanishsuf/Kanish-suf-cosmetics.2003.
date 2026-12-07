@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kanish Suf Cosmetics — Invoice Generator</title>
+<meta name="theme-color" content="#5c2b46" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="KS Invoice" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./icon-512.png" />
+<link rel="apple-touch-icon" href="./icon-512.png" />
+<style>
+  :root {
+    --primary: #5c2b46;
+    --primary-light: #7a3b5d;
+    --accent: #f6edf2;
+    --border: #e2cfd9;
+    --text: #261f23;
+    --muted: #665860;
+    --bg: #f4f1f3;
+    --white: #ffffff;
+    --success: #1b6e42;
+    --danger: #b3261e;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* Top Control Bar (hidden on print) */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--primary);
+    color: var(--white);
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+
+  .toolbar-title {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn-light { background: var(--white); color: var(--primary); }
+  .btn-secondary { background: rgba(255,255,255,0.16); color: var(--white); }
+  .btn-success { background: #218852; color: var(--white); }
+  .btn-danger { background: var(--danger); color: var(--white); }
+  .btn-sm { padding: 5px 8px; font-size: 12px; }
+
+  .container {
+    max-width: 920px;
+    margin: 14px auto 40px auto;
+    padding: 0 10px;
+  }
+
+  /* Editor Cards */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+
+  .card-header {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--primary);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbb6c1;
+    border-radius: 6px;
+    font-size: 13.5px;
+    color: var(--text);
+    background: var(--white);
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(92,43,70,0.12);
+  }
+
+  /* Quick Add Bar */
+  .quick-add {
+    display: grid;
+    grid-template-columns: 2.2fr 0.7fr 0.8fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+    background: var(--accent);
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  @media (max-width: 720px) {
+    .quick-add {
+      grid-template-columns: 1fr 1fr;
+    }
+    .quick-add .full-mobile {
+      grid-column: span 2;
+    }
+  }
+
+  /* Saved Invoices Drawer */
+  .saved-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .saved-chip {
+    background: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Printable Invoice Sheet */
+  .invoice-sheet {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+
+  .inv-banner {
+    background: var(--primary);
+    color: var(--white);
+    padding: 16px 20px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .inv-brand h1 {
+    margin: 0 0 3px 0;
+    font-size: 20px;
+    letter-spacing: 0.3px;
+  }
+  .inv-brand p {
+    margin: 0;
+    font-size: 12px;
+    color: #f0dfe8;
+  }
+
+  .inv-meta-box {
+    text-align: right;
+  }
+  .inv-meta-box h2 {
+    margin: 0 0 3px 0;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+  }
+  .inv-meta-box p {
+    margin: 0;
+    font-size: 12px;
+    color: #f0dfe8;
+  }
+
+  .inv-info-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--border);
+    background: #fbf7f9;
+    border-radius: 6px;
+    margin-bottom: 14px;
+  }
+  .inv-info-col {
+    padding: 10px 14px;
+  }
+  .inv-info-col:first-child {
+    border-right: 1px solid var(--border);
+  }
+  .inv-info-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--primary-light);
+    margin-bottom: 3px;
+  }
+  .inv-client-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .inv-info-text {
+    font-size: 12px;
+    color: #4d3f47;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table.inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-bottom: 14px;
+  }
+
+  table.inv-table th {
+    background: #6e3554;
+    color: var(--white);
+    padding: 8px 7px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border: 1px solid #6e3554;
+  }
+
+  table.inv-table td {
+    padding: 6px 7px;
+    border-bottom: 1px solid #eadce3;
+    border-left: 1px solid #f0e6eb;
+    border-right: 1px solid #f0e6eb;
+    vertical-align: middle;
+  }
+
+  table.inv-table tr:nth-child(even) {
+    background: #faf7f9;
+  }
+
+  .t-center { text-align: center; }
+  .t-left { text-align: left; }
+  .t-right { text-align: right; }
+  .t-bold { font-weight: 700; }
+
+  .cell-input {
+    padding: 4px 6px;
+    font-size: 12.5px;
+    border: 1px solid #d8c6d0;
+    border-radius: 4px;
+  }
+
+  .inv-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .inv-notes {
+    flex: 1 1 300px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .inv-totals {
+    flex: 0 0 310px;
+    max-width: 100%;
+  }
+
+  .totals-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #d9c3cf;
+  }
+
+  .totals-table td {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    border-bottom: 1px solid #eadce3;
+    background: #fbf7f9;
+  }
+
+  .totals-table td:last-child {
+    text-align: right;
+    font-weight: 700;
+  }
+
+  .totals-table tr.grand-row td {
+    background: var(--primary);
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-bottom: none;
+  }
+
+  .totals-table tr.balance-row td {
+    background: #f3e4ec;
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  .inv-footer {
+    margin-top: 16px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Print Styles: Hide editor UI, format sheet cleanly for A4 PDF */
+  @media print {
+    body {
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+    .no-print {
+      display: none !important;
+    }
+    .container {
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    .invoice-sheet {
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      border-radius: 0;
+    }
+    .inv-banner {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    table.inv-table th,
+    table.inv-table tr:nth-child(even),
+    .inv-info-box,
+    .totals-table td,
+    .totals-table tr.grand-row td,
+    .totals-table tr.balance-row td {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .print-text {
+      display: inline !important;
+    }
+    .edit-only {
+      display: none !important;
+    }
+  }
+
+  .print-text {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Top Action Toolbar -->
+  <div class="toolbar no-print">
+    <div class="toolbar-title">Kanish Suf Cosmetics — Invoice System</div>
+    <div class="toolbar-actions">
+      <button class="btn btn-light" id="installAppBtn" style="display:none; background:#ffd966; color:#2b1220;" onclick="installPWA()">Install App</button>
+      <button class="btn btn-light" onclick="newInvoice()">+ New Invoice</button>
+      <button class="btn btn-secondary" onclick="saveCurrentInvoice()">Save</button>
+      <button class="btn btn-secondary" onclick="shareWhatsApp()">WhatsApp Summary</button>
+      <button class="btn btn-success" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Customer & Invoice Details Editor -->
+    <div class="card no-print">
+      <div class="card-header">
+        <span>1. Customer &amp; Invoice Details</span>
+        <span style="font-size:11px; font-weight:normal; color:var(--muted);">Auto-saves in browser</span>
+      </div>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <div>
+          <label>Customer / Shop Name</label>
+          <input type="text" id="custName" placeholder="e.g. Kayizzi Mulokole Cosmetics" oninput="syncHeader()" />
+        </div>
+        <div>
+          <label>Customer Location</label>
+          <input type="text" id="custLoc" placeholder="e.g. Jinja, Uganda" oninput="syncHeader()" />
+        </div>
+        <div>
+          <label>Customer Phone</label>
+          <input type="text" id="custPhone" placeholder="e.g. +256742900428" oninput="syncHeader()" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div>
+          <label>Invoice Number</label>
+          <input type="text" id="invNum" oninput="syncHeader()" />
+        </div>
+        <div>
+          <label>Invoice Date</label>
+          <input type="date" id="invDate" oninput="syncHeader()" />
+        </div>
+        <div>
+          <label>Payment / Discount Adjustments (UGX)</label>
+          <div style="display:flex; gap:6px;">
+            <input type="number" id="discountAmt" placeholder="Discount" min="0" oninput="renderTable()" title="Discount (UGX)" />
+            <input type="number" id="paidAmt" placeholder="Amount Paid" min="0" oninput="renderTable()" title="Amount Paid (UGX)" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Product from Catalog or Custom -->
+    <div class="card no-print">
+      <div class="card-header">
+        <span>2. Add Product to Invoice</span>
+        <button class="btn btn-secondary btn-sm" style="background:#6e3554;" onclick="loadSampleOrder()">Load All 25 Priced Catalog Items</button>
+      </div>
+      <div class="quick-add">
+        <div class="full-mobile">
+          <label>Select Product (33 Catalog Items)</label>
+          <select id="prodSelect" onchange="onSelectProduct()"></select>
+        </div>
+        <div>
+          <label>Unit</label>
+          <select id="prodUnit">
+            <option value="Box">Box</option>
+            <option value="Dozen">Dozen</option>
+            <option value="Piece">Piece</option>
+          </select>
+        </div>
+        <div>
+          <label>Qty</label>
+          <input type="number" id="prodQty" value="1" min="1" />
+        </div>
+        <div>
+          <label>Unit Price (UGX)</label>
+          <input type="number" id="prodPrice" value="0" min="0" />
+        </div>
+        <div class="full-mobile">
+          <button class="btn btn-success" style="width:100%; justify-content:center;" onclick="addSelectedProduct()">+ Add Item</button>
+        </div>
+      </div>
+
+      <!-- Custom Item Option -->
+      <details style="margin-top:8px; font-size:12.5px;">
+        <summary style="cursor:pointer; color:var(--primary); font-weight:600;">+ Add Custom / Unlisted Item</summary>
+        <div class="grid-3" style="margin-top:8px;">
+          <div>
+            <label>Custom Product Name</label>
+            <input type="text" id="customName" placeholder="e.g. New Lotion" />
+          </div>
+          <div>
+            <label>Variant / Size</label>
+            <input type="text" id="customVar" placeholder="e.g. S, M, B or —" />
+          </div>
+          <div style="display:flex; gap:6px; align-items:end;">
+            <div style="flex:1;">
+              <label>Unit</label>
+              <select id="customUnit">
+                <option value="Box">Box</option>
+                <option value="Dozen">Dozen</option>
+                <option value="Piece">Piece</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label>Price (UGX)</label>
+              <input type="number" id="customPrice" value="0" min="0" />
+            </div>
+            <button class="btn btn-light" style="border:1px solid var(--border);" onclick="addCustomItem()">Add</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- Saved Invoices History -->
+      <div id="savedContainer" style="margin-top:10px; display:none;">
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted);">Saved Invoices:</div>
+        <div class="saved-list" id="savedList"></div>
+      </div>
+    </div>
+
+    <!-- PRINTABLE INVOICE PREVIEW / LIVE EDITOR -->
+    <div class="invoice-sheet" id="invoiceSheet">
+      <div class="inv-banner">
+        <div class="inv-brand">
+          <h1>Kanish Suf Cosmetics</h1>
+          <p>Jinja, Uganda &bull; Tel: 0742 350513 / 0786 322661</p>
+        </div>
+        <div class="inv-meta-box">
+          <h2>INVOICE</h2>
+          <p>
+            <strong>Invoice No:</strong> <span id="dispInvNum">INV-2026-001</span><br>
+            <strong>Date:</strong> <span id="dispInvDate">2026-12-07</span> &bull; <strong>Currency:</strong> UGX
+          </p>
+        </div>
+      </div>
+
+      <div class="inv-info-box">
+        <div class="inv-info-col">
+          <div class="inv-info-label">Bill To</div>
+          <div class="inv-client-name" id="dispCustName">Customer Name</div>
+          <div class="inv-info-text">
+            Location: <span id="dispCustLoc">Jinja, Uganda</span><br>
+            Phone: <span id="dispCustPhone">—</span>
+          </div>
+        </div>
+        <div class="inv-info-col">
+          <div class="inv-info-label">Order Summary &amp; Pricing Terms</div>
+          <div class="inv-info-text" id="dispOrderSummary">
+            &bull; Creams, lotions &amp; oils billed per Box (Turmeric oil &amp; soaps per Dozen).<br>
+            &bull; Total Line Items: 0
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th class="t-center" style="width:5%;">#</th>
+              <th class="t-left" style="width:33%;">Product Description</th>
+              <th class="t-center" style="width:10%;">Variant</th>
+              <th class="t-right" style="width:15%;">Quantity</th>
+              <th class="t-right" style="width:16%;">Unit Price (UGX)</th>
+              <th class="t-right" style="width:16%;">Line Total (UGX)</th>
+              <th class="t-center edit-only" style="width:5%;"></th>
+            </tr>
+          </thead>
+          <tbody id="invoiceBody"></tbody>
+        </table>
+      </div>
+
+      <div class="inv-bottom">
+        <div class="inv-notes">
+          <strong>Notes:</strong><br>
+          <textarea id="invNotes" rows="3" class="edit-only" style="margin-top:4px; font-size:12px;" oninput="syncNotes()">1. Wholesale rates apply per Box (creams, lotions, oils) and per Dozen (soaps & Turmeric oil).
+2. Goods once sold are not returnable unless damaged on delivery.</textarea>
+          <div id="dispNotes" class="print-text" style="white-space:pre-line; margin-top:3px;"></div>
+        </div>
+
+        <div class="inv-totals">
+          <table class="totals-table">
+            <tbody id="totalsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="inv-footer">
+        Thank you for your business with Kanish Suf Cosmetics &bull; Contact: 0742 350513 / 0786 322661
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const CATALOG = [
+  {
+    "id": 1,
+    "name": "Vaseline oil",
+    "variant": "",
+    "unit": "Box",
+    "price": 1440000
+  },
+  {
+    "id": 2,
+    "name": "White Secret cream",
+    "variant": "S",
+    "unit": "Box",
+    "price": 400000
+  },
+  {
+    "id": 3,
+    "name": "White Secret cream",
+    "variant": "B",
+    "unit": "Box",
+    "price": 400000
+  },
+  {
+    "id": 4,
+    "name": "White Secret lotions",
+    "variant": "S",
+    "unit": "Box",
+    "price": 480000
+  },
+  {
+    "id": 5,
+    "name": "White Secret lotions",
+    "variant": "M",
+    "unit": "Box",
+    "price": 400000
+  },
+  {
+    "id": 6,
+    "name": "White Secret lotions",
+    "variant": "B",
+    "unit": "Box",
+    "price": 400000
+  },
+  {
+    "id": 7,
+    "name": "White Secret oil",
+    "variant": "",
+    "unit": "Box",
+    "price": 465000
+  },
+  {
+    "id": 8,
+    "name": "Paw Paw cream",
+    "variant": "S",
+    "unit": "Box",
+    "price": 358600
+  },
+  {
+    "id": 9,
+    "name": "Paw Paw cream",
+    "variant": "B",
+    "unit": "Box",
+    "price": 420000
+  },
+  {
+    "id": 10,
+    "name": "Paw Paw lotions",
+    "variant": "S",
+    "unit": "Box",
+    "price": 395000
+  },
+  {
+    "id": 11,
+    "name": "Paw Paw lotions",
+    "variant": "B",
+    "unit": "Box",
+    "price": 360000
+  },
+  {
+    "id": 12,
+    "name": "Pretty White cream",
+    "variant": "S",
+    "unit": "Box",
+    "price": 358000
+  },
+  {
+    "id": 13,
+    "name": "Pretty White cream",
+    "variant": "B",
+    "unit": "Box",
+    "price": 420000
+  },
+  {
+    "id": 14,
+    "name": "Pretty White oil",
+    "variant": "",
+    "unit": "Box",
+    "price": 319000
+  },
+  {
+    "id": 15,
+    "name": "Infini Clear cream",
+    "variant": "S",
+    "unit": "Box",
+    "price": 340000
+  },
+  {
+    "id": 16,
+    "name": "Infini Clear cream",
+    "variant": "B",
+    "unit": "Box",
+    "price": 410000
+  },
+  {
+    "id": 17,
+    "name": "Infini Clear oils",
+    "variant": "",
+    "unit": "Box",
+    "price": 319000
+  },
+  {
+    "id": 18,
+    "name": "Diproson oils",
+    "variant": "",
+    "unit": "Box",
+    "price": 924480
+  },
+  {
+    "id": 19,
+    "name": "Turmeric oil",
+    "variant": "S",
+    "unit": "Dozen",
+    "price": 108000
+  },
+  {
+    "id": 20,
+    "name": "Kojic White soap",
+    "variant": "",
+    "unit": "Dozen",
+    "price": 84000
+  },
+  {
+    "id": 21,
+    "name": "Dodo cream",
+    "variant": "S",
+    "unit": "Box",
+    "price": 0
+  },
+  {
+    "id": 22,
+    "name": "Clinic Clear cream",
+    "variant": "S",
+    "unit": "Box",
+    "price": 0
+  },
+  {
+    "id": 23,
+    "name": "Peau Clair cream",
+    "variant": "",
+    "unit": "Box",
+    "price": 450000
+  },
+  {
+    "id": 24,
+    "name": "Coco Derm cream",
+    "variant": "",
+    "unit": "Box",
+    "price": 440000
+  },
+  {
+    "id": 25,
+    "name": "Miss Caroline cream",
+    "variant": "",
+    "unit": "Box",
+    "price": 440000
+  },
+  {
+    "id": 26,
+    "name": "CT+ lotion",
+    "variant": "B",
+    "unit": "Box",
+    "price": 465000
+  },
+  {
+    "id": 27,
+    "name": "CT+ oils",
+    "variant": "",
+    "unit": "Box",
+    "price": 400000
+  },
+  {
+    "id": 28,
+    "name": "Forever Younger",
+    "variant": "",
+    
